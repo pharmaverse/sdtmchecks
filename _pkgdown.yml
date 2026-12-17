@@ -79,6 +79,8 @@ reference:
   
 news:
  releases:
+ - text: "sdtmchecks 1.0.0"  
+   href: news/index.html#sdtmchecks-100-cran-try
  - text: "sdtmchecks 0.1.12"  
    href: news/index.html#sdtmchecks-0112-cran-try
  - text: "sdtmchecks 0.1.11"  
