@@ -53,30 +53,48 @@ check_ex_exstdtc_visit_ordinal_error <- function(EX){
 
         fail(msg="VISITNUM exists but only a single value")
 
+    ### Dont run if VISIT is all missing
+    } else if (all(is_sas_na(EX[["VISIT"]]))) {
+
+        fail(msg="VISIT exists but is all missing. ")
+
     } else {
         if ("EXOCCUR" %in% names(EX)) { EX <- subset(EX,EX$EXOCCUR == "Y",)}
-        mydf2 <- dtc_dupl_early(dts = subset(EX,!grepl("UNSCHEDU",toupper(EX$VISIT)),), vars = vars,
-                                ### groupby variables used for grouping and visit.order derivation
-                                groupby = vars[c(1, 2)],
-                                dtc = vars[5],
-                                ### variables used for ordering before visit.order derivation
-                                vars[1], vars[2], vars[3], vars[4], vars[5])
+        subsetdf <- subset(
+            EX,
+            !is_sas_na(EX$VISIT) &
+                !is_sas_na(EX$VISITNUM) &
+                !is_sas_na(EX$EXSTDTC) &
+                !grepl("UNSCHEDU", toupper(EX$VISIT)) &
+                substr(EX$VISIT, 1, 5) != "UNSCH",
+        )
 
-        ### Subset if Vis_order not equal Dtc_order
-        myout <- mydf2[!is.na(mydf2$check.flag), ]
+        if (nrow(subsetdf) > 0) {
+            mydf2 <- dtc_dupl_early(dts = subsetdf, vars = vars,
+                                    ### groupby variables used for grouping and visit.order derivation
+                                    groupby = vars[c(1, 2)],
+                                    dtc = vars[5],
+                                    ### variables used for ordering before visit.order derivation
+                                    vars[1], vars[2], vars[3], vars[4], vars[5])
 
-        ### Different check already doing dups
-        myout = subset(myout,myout$check.flag != "Duplicated",)
+            ### Subset if Vis_order not equal Dtc_order
+            myout <- mydf2[!is.na(mydf2$check.flag), ]
 
-        ### Print to report
+            ### Different check already doing dups
+            myout = subset(myout,myout$check.flag != "Duplicated",)
 
-        ### Return message if no records with EXSTDTC per VISITNUM
-        if (nrow(myout) == 0) {
-            pass()
-            ### Return subset dataframe if there are records with Possible EXSTDTC data entry error
-        } else if (nrow(myout) > 0) {
-            rownames(myout) = NULL
-            fail(paste("EX has ", nrow(myout), " records with Possible EXSTDTC data entry error. ", sep = ""), myout)
+            ### Print to report
+
+            ### Return message if no records with EXSTDTC per VISITNUM
+            if (nrow(myout) == 0) {
+                pass()
+                ### Return subset dataframe if there are records with Possible EXSTDTC data entry error
+            } else if (nrow(myout) > 0) {
+                rownames(myout) = NULL
+                fail(paste("EX has ", nrow(myout), " records with Possible EXSTDTC data entry error. ", sep = ""), myout)
+            }
+        } else {
+            fail("No EX records when subset to exclude missing VISIT, VISITNUM, EXSTDTC, and unscheduled visits. ")
         }
     }
 }

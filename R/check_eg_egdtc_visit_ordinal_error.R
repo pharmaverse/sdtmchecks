@@ -63,32 +63,51 @@ check_eg_egdtc_visit_ordinal_error <- function(EG){
 
         fail(msg="VISITNUM exists but only a single value. ")
 
+    ### Dont run if VISIT is all missing
+    } else if (all(is_sas_na(EG[["VISIT"]]))) {
+
+        fail(msg="VISIT exists but is all missing. ")
+
     } else {
 
-        myout <- as.data.frame(dtc_dupl_early(dts = subset(EG,EG$EGSTAT !="NOT DONE" & !grepl("UNSCHEDU",toupper(EG$VISIT)),), vars = vars,
-                                ### groupby variables used for grouping and visit.order derivation
-                                groupby = vars[c(1)],
-                                dtc = vars[4],
-                                ### variables used for ordering before visit.order derivation
-                                vars[1], vars[2], vars[3], vars[4]))
+        subsetdf <- subset(
+            EG,
+            EG$EGSTAT != "NOT DONE" &
+                !is_sas_na(EG$VISIT) &
+                !is_sas_na(EG$VISITNUM) &
+                !is_sas_na(EG$EGDTC) &
+                !grepl("UNSCHEDU", toupper(EG$VISIT)) &
+                substr(EG$VISIT, 1, 5) != "UNSCH",
+        )
 
-        if(nrow(myout)>0){
-        ### Subset if Vis_order not equal Dtc_order
-        myout <- myout[!is.na(myout$check.flag), ]
+        if (nrow(subsetdf) > 0) {
+            myout <- as.data.frame(dtc_dupl_early(dts = subsetdf, vars = vars,
+                                    ### groupby variables used for grouping and visit.order derivation
+                                    groupby = vars[c(1)],
+                                    dtc = vars[4],
+                                    ### variables used for ordering before visit.order derivation
+                                    vars[1], vars[2], vars[3], vars[4]))
 
-        ### Remove dup checking, its finding screening/cycle 1 have same date which is acceptable in some situations
-        myout = subset(myout,myout$check.flag != "Duplicated",)
-        }
+            if(nrow(myout)>0){
+            ### Subset if Vis_order not equal Dtc_order
+            myout <- myout[!is.na(myout$check.flag), ]
 
-        ###Print to report
+            ### Remove dup checking, its finding screening/cycle 1 have same date which is acceptable in some situations
+            myout = subset(myout,myout$check.flag != "Duplicated",)
+            }
 
-        ### Return message if no records with EGDTC per VISITNUM
-        if (nrow(myout) == 0) {
-            pass()
-            ### Return subset dataframe if there are records with Possible EGDTC data entry error
-        } else if (nrow(myout) > 0 ) {
-            rownames(myout) = NULL
-            fail(paste("EG has ",nrow(myout)," records with Possible EGDTC data entry error. ", sep = ""), myout)
+            ###Print to report
+
+            ### Return message if no records with EGDTC per VISITNUM
+            if (nrow(myout) == 0) {
+                pass()
+                ### Return subset dataframe if there are records with Possible EGDTC data entry error
+            } else if (nrow(myout) > 0 ) {
+                rownames(myout) = NULL
+                fail(paste("EG has ",nrow(myout)," records with Possible EGDTC data entry error. ", sep = ""), myout)
+            }
+        } else {
+            fail("No EG records when subset to exclude NOT DONE, missing VISIT, VISITNUM, EGDTC, and unscheduled visits. ")
         }
     }
 }
