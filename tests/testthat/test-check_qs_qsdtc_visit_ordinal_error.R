@@ -60,4 +60,46 @@ test_that("Function returns false when duplicated date", {
     expect_false(check_qs_qsdtc_visit_ordinal_error(QS))
 })
 
+test_that("Function returns false when VISIT is all missing", {
+
+    QS_MISS <- QS1
+    QS_MISS$VISIT <- NA
+
+    res <- check_qs_qsdtc_visit_ordinal_error(QS_MISS)
+    expect_false(res)
+    expect_null(attr(res, "data"))
+
+    QS_EMPTY <- QS1
+    QS_EMPTY$VISIT <- ""
+
+    res_empty <- check_qs_qsdtc_visit_ordinal_error(QS_EMPTY)
+    expect_false(res_empty)
+    expect_null(attr(res_empty, "data"))
+
+})
+
+test_that("Function returns false when no eligible records remain after excluding missing VISIT and unscheduled visits", {
+
+    QS_NONE <- QS1
+    QS_NONE$VISIT[QS_NONE$VISIT != "UNSCheduled!!!"] <- NA
+
+    res <- check_qs_qsdtc_visit_ordinal_error(QS_NONE)
+    expect_false(res)
+    expect_null(attr(res, "data"))
+
+})
+
+test_that("Function handles partial missing VISIT values without error", {
+
+    QS_PARTIAL <- QS1
+    QS_PARTIAL$VISIT[QS_PARTIAL$USUBJID == 101 & QS_PARTIAL$VISIT == "Visit 2"] <- NA
+    expect_true(check_qs_qsdtc_visit_ordinal_error(QS_PARTIAL))
+
+    QS_PARTIAL$QSDTC[QS_PARTIAL$USUBJID == 101 & QS_PARTIAL$VISIT == "Visit 3"] <- "2017-01-01T06:25"
+    res_err <- check_qs_qsdtc_visit_ordinal_error(QS_PARTIAL)
+    expect_false(res_err)
+    expect_s3_class(attr(res_err, "data"), "data.frame")
+
+})
+
  

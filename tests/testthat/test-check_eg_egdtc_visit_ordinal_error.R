@@ -50,3 +50,45 @@ test_that("Function returns true when duplicate datetimes for same visit", {
   expect_true(check_eg_egdtc_visit_ordinal_error(EG_DUP))
 })
 
+test_that("Function returns false when VISIT is all missing", {
+
+  EG_MISS <- EG
+  EG_MISS$VISIT <- NA
+
+  res <- check_eg_egdtc_visit_ordinal_error(EG_MISS)
+  expect_false(res)
+  expect_null(attr(res, "data"))
+
+  EG_EMPTY <- EG
+  EG_EMPTY$VISIT <- ""
+
+  res_empty <- check_eg_egdtc_visit_ordinal_error(EG_EMPTY)
+  expect_false(res_empty)
+  expect_null(attr(res_empty, "data"))
+
+})
+
+test_that("Function returns false when no eligible records remain after excluding missing VISIT and unscheduled visits", {
+
+  EG_NONE <- EG
+  EG_NONE$VISIT[EG_NONE$VISIT != "UNschedUled"] <- NA
+
+  res <- check_eg_egdtc_visit_ordinal_error(EG_NONE)
+  expect_false(res)
+  expect_null(attr(res, "data"))
+
+})
+
+test_that("Function handles partial missing VISIT values without error", {
+
+  EG_PARTIAL <- EG
+  EG_PARTIAL$VISIT[EG_PARTIAL$USUBJID == 101 & EG_PARTIAL$VISIT == "Cycle 1"] <- NA
+  expect_true(check_eg_egdtc_visit_ordinal_error(EG_PARTIAL))
+
+  EG_PARTIAL$EGDTC[EG_PARTIAL$USUBJID == 101 & EG_PARTIAL$VISIT == "Cycle 3"] <- "2017-01-10T08:25"
+  res_err <- check_eg_egdtc_visit_ordinal_error(EG_PARTIAL)
+  expect_false(res_err)
+  expect_s3_class(attr(res_err, "data"), "data.frame")
+
+})
+

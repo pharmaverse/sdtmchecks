@@ -53,34 +53,52 @@ check_qs_qsdtc_visit_ordinal_error <- function(QS){
         
         fail(msg="VISITNUM exists but only a single value. ")
         
+    ### Dont run if VISIT is all missing
+    } else if (all(is_sas_na(QS[["VISIT"]]))) {
+
+        fail(msg="VISIT exists but is all missing. ")
+
     }  else {
         
-        mydf2 <- dtc_dupl_early(
-            dts = subset(QS,!grepl("UNSCHEDU",toupper(QS$VISIT)),),
-            vars = vars,
-            ### groupby variables used for grouping and visit.order derivation
-            groupby = vars[c(1, 2)],
-            dtc = vars[5],
-            ### variables used for ordering before visit.order derivation
-            vars[1],
-            vars[2],
-            vars[3],
-            vars[4],
-            vars[5]
+        subsetdf <- subset(
+            QS,
+            !is_sas_na(QS$VISIT) &
+                !is_sas_na(QS$VISITNUM) &
+                !is_sas_na(QS$QSDTC) &
+                !grepl("UNSCHEDU", toupper(QS$VISIT)) &
+                substr(QS$VISIT, 1, 5) != "UNSCH",
         )
-        
-        ### Subset if Vis_order not equal Dtc_order
-        myout <- mydf2[!is.na(mydf2$check.flag), ]
-        
-        ### Print to report
-        
-        ### Return message if no records with QSDTC per VISITNUM
-        if (nrow(myout) == 0) {
-            pass()
-            ### Return subset dataframe if there are records with Possible QSDTC data entry error
-        } else if (nrow(myout) > 0) {
-            rownames(myout) = NULL
-            fail(paste("QS has ", nrow(myout), " records with Possible QSDTC data entry error. ", sep = ""), myout)
+
+        if (nrow(subsetdf) > 0) {
+            mydf2 <- dtc_dupl_early(
+                dts = subsetdf,
+                vars = vars,
+                ### groupby variables used for grouping and visit.order derivation
+                groupby = vars[c(1, 2)],
+                dtc = vars[5],
+                ### variables used for ordering before visit.order derivation
+                vars[1],
+                vars[2],
+                vars[3],
+                vars[4],
+                vars[5]
+            )
+            
+            ### Subset if Vis_order not equal Dtc_order
+            myout <- mydf2[!is.na(mydf2$check.flag), ]
+            
+            ### Print to report
+            
+            ### Return message if no records with QSDTC per VISITNUM
+            if (nrow(myout) == 0) {
+                pass()
+                ### Return subset dataframe if there are records with Possible QSDTC data entry error
+            } else if (nrow(myout) > 0) {
+                rownames(myout) = NULL
+                fail(paste("QS has ", nrow(myout), " records with Possible QSDTC data entry error. ", sep = ""), myout)
+            }
+        } else {
+            fail("No QS records when subset to exclude missing VISIT, VISITNUM, QSDTC, and unscheduled visits. ")
         }
     }
 }

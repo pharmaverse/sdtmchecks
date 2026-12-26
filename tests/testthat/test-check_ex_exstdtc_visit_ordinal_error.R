@@ -46,3 +46,45 @@ test_that("Function returns true when no errors are present in records not start
   expect_true(check_ex_exstdtc_visit_ordinal_error(EX2))
   
 })
+
+test_that("Function returns false when VISIT is all missing", {
+
+  EX_MISS <- EX
+  EX_MISS$VISIT <- NA
+
+  res <- check_ex_exstdtc_visit_ordinal_error(EX_MISS)
+  expect_false(res)
+  expect_null(attr(res, "data"))
+
+  EX_EMPTY <- EX
+  EX_EMPTY$VISIT <- ""
+
+  res_empty <- check_ex_exstdtc_visit_ordinal_error(EX_EMPTY)
+  expect_false(res_empty)
+  expect_null(attr(res_empty, "data"))
+
+})
+
+test_that("Function returns false when no eligible records remain after excluding missing VISIT and unscheduled visits", {
+
+  EX_NONE <- EX
+  EX_NONE$VISIT[EX_NONE$VISIT != "uNscheDuledd"] <- NA
+
+  res <- check_ex_exstdtc_visit_ordinal_error(EX_NONE)
+  expect_false(res)
+  expect_null(attr(res, "data"))
+
+})
+
+test_that("Function handles partial missing VISIT values without error", {
+
+  EX_PARTIAL <- EX
+  EX_PARTIAL$VISIT[EX_PARTIAL$USUBJID == 101 & EX_PARTIAL$VISIT == "Cycle 2"] <- NA
+  expect_true(check_ex_exstdtc_visit_ordinal_error(EX_PARTIAL))
+
+  EX_PARTIAL$EXSTDTC[EX_PARTIAL$USUBJID == 101 & EX_PARTIAL$VISIT == "Cycle 4"] <- "2017-01-10T08:25"
+  res_err <- check_ex_exstdtc_visit_ordinal_error(EX_PARTIAL)
+  expect_false(res_err)
+  expect_s3_class(attr(res_err, "data"), "data.frame")
+
+})
